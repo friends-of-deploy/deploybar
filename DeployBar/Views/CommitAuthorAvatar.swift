@@ -17,6 +17,7 @@ struct CommitAuthorAvatar: View {
     /// Who triggered the deploy, used only when there is no commit author.
     var creatorUsername: String? = nil
     var size: CGFloat = 16
+    var cache: FaviconCache = .shared
 
     @State private var image: NSImage?
 
@@ -24,10 +25,15 @@ struct CommitAuthorAvatar: View {
         CommitAuthor.displayName(login: login, creator: creatorUsername)
     }
 
+    private var url: URL? { CommitAuthor.imageURL(login: login, avatarURL: avatarURL) }
+
     var body: some View {
+        // Read the cache synchronously too: `@State` starts empty for every new
+        // row, and waiting for the task would flash initials before the face.
+        let shown = url.flatMap { cache.cachedImage(for: nil, directURL: $0.absoluteString) } ?? image
         Group {
-            if let image {
-                Image(nsImage: image).resizable().interpolation(.high)
+            if let shown {
+                Image(nsImage: shown).resizable().interpolation(.high)
             } else {
                 initialsFallback
             }
@@ -37,12 +43,12 @@ struct CommitAuthorAvatar: View {
         // A hairline ring keeps a light avatar from bleeding into the row
         // background; at 16pt a heavier border would eat the face.
         .overlay(Circle().strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
-        .task(id: CommitAuthor.imageURL(login: login, avatarURL: avatarURL)?.absoluteString) {
-            guard let url = CommitAuthor.imageURL(login: login, avatarURL: avatarURL) else {
+        .task(id: url?.absoluteString) {
+            guard let url else {
                 image = nil
                 return
             }
-            image = await FaviconCache.shared.image(for: nil, directURL: url.absoluteString)
+            image = await cache.image(for: nil, directURL: url.absoluteString)
         }
         // The face alone rarely identifies someone, and initials never do.
         .tooltip(name ?? String(localized: "Unknown author", comment: "Avatar tooltip when no author is known"))

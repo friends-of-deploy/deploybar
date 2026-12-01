@@ -65,7 +65,8 @@ struct AzureDevOpsIntegration: ProviderIntegration {
     @MainActor
     func client(for scope: Scope, using credential: ResolvedCredential) -> DeploymentProviderClient? {
         guard let organization = scope.teamId else { return nil }
-        return AzureDevOpsClient(organization: organization, token: credential.token, fetch: credential.transport)
+        return AzureDevOpsClient(organization: organization, token: credential.token,
+                                 buildCache: .shared, fetch: credential.transport)
     }
 
     func failureReport(for deployment: Deployment, teamId: String?,

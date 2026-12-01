@@ -1,5 +1,6 @@
 import XCTest
 import AppKit
+import SwiftUI
 @testable import DeployBar
 
 /// The popover redraws these icons constantly — every scroll, every poll, every
@@ -72,10 +73,10 @@ final class FaviconCacheTests: XCTestCase {
     }
 
     /// A real PNG, so `NSImage(data:)` accepts it.
-    private func pngData(size: CGFloat) -> Data {
+    private func pngData(size: CGFloat, color: NSColor = .systemBlue) -> Data {
         let image = NSImage(size: NSSize(width: size, height: size))
         image.lockFocus()
-        NSColor.systemBlue.drawSwatch(in: NSRect(x: 0, y: 0, width: size, height: size))
+        color.drawSwatch(in: NSRect(x: 0, y: 0, width: size, height: size))
         image.unlockFocus()
         return image.pngData()!
     }
@@ -112,6 +113,70 @@ final class FaviconCacheTests: XCTestCase {
         XCTAssertNotNil(first)
         XCTAssertNotNil(second)
         XCTAssertEqual(StubProtocol.count(url), 1, "the second lookup must come from cache")
+    }
+
+    /// Many rows by the same author appear at once; they must share one download.
+    func test_concurrentLookupsOfTheSameImageFetchOnce() async {
+        let url = "https://avatars.example/u/7"
+        StubProtocol.route(url, .init(data: pngData(size: 32)))
+        let cache = makeCache()
+
+        let results = await withTaskGroup(of: NSImage?.self) { group in
+            for _ in 0..<8 { group.addTask { await cache.image(for: nil, directURL: url) } }
+            return await group.reduce(into: [NSImage?]()) { $0.append($1) }
+        }
+
+        XCTAssertEqual(results.compactMap { $0 }.count, 8)
+        XCTAssertEqual(StubProtocol.count(url), 1, "concurrent lookups must share one request")
+    }
+
+    /// A freshly built row reads this synchronously, so a cached avatar is on
+    /// its first frame instead of flashing the placeholder first.
+    func test_aLoadedImageIsAvailableWithoutAwaiting() async {
+        let url = "https://avatars.example/u/8"
+        StubProtocol.route(url, .init(data: pngData(size: 32)))
+        let cache = makeCache()
+        XCTAssertNil(cache.cachedImage(for: nil, directURL: url))
+
+        _ = await cache.image(for: nil, directURL: url)
+
+        XCTAssertNotNil(cache.cachedImage(for: nil, directURL: url))
+    }
+
+    /// The flicker itself: a row rebuilt by a poll or a reopen gets a fresh
+    /// `@State`, and its very first render must already show the cached face,
+    /// not the initials that the async task would only replace a frame later.
+    @MainActor
+    func test_aRebuiltAvatarDrawsTheCachedFaceOnItsFirstFrame() async throws {
+        let url = "https://avatars.example/u/9"
+        StubProtocol.route(url, .init(data: pngData(size: 64, color: .magenta)))
+        let warm = makeCache()
+        _ = await warm.image(for: nil, directURL: url)
+        let cold = FaviconCache(session: makeSession(),
+                                directory: tempDir.appendingPathComponent("cold"))
+
+        let face = try firstFrameCenter(CommitAuthorAvatar(login: "octocat", avatarURL: url, size: 32, cache: warm))
+        let initials = try firstFrameCenter(CommitAuthorAvatar(login: "octocat", avatarURL: url, size: 32, cache: cold))
+
+        XCTAssertGreaterThan(face.redComponent, 0.8)
+        XCTAssertGreaterThan(face.blueComponent, 0.8, "first frame shows the magenta avatar")
+        XCTAssertGreaterThan(abs(face.blueComponent - initials.blueComponent)
+                             + abs(face.greenComponent - initials.greenComponent)
+                             + abs(face.redComponent - initials.redComponent), 0.3,
+                             "and not the initials chip a cold cache shows")
+    }
+
+    /// The center pixel of a view's first render, before any `.task` has run.
+    @MainActor
+    private func firstFrameCenter<V: View>(_ view: V) throws -> NSColor {
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 32, height: 32),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: rep)
+        return try XCTUnwrap(rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh / 2)?.usingColorSpace(.sRGB))
     }
 
     /// A relaunch: a brand-new cache instance over the same directory.

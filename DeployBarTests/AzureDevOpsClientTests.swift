@@ -8,7 +8,7 @@ final class AzureDevOpsClientTests: XCTestCase {
     /// Records requests; answers by path.
     private final class Server: @unchecked Sendable {
         private let lock = NSLock()
-        private(set) var requests: [URLRequest] = []
+        var requests: [URLRequest] = []
         var routes: [(matches: (URLRequest) -> Bool, status: Int, headers: [String: String], body: String)] = []
         func route(_ path: String, status: Int = 200, headers: [String: String] = [:], body: String) {
             routes.append(({ $0.url!.path.hasSuffix(path) }, status, headers, body))
@@ -211,6 +211,83 @@ final class AzureDevOpsClientTests: XCTestCase {
         server.route("/p1/_apis/build/builds", status: 429, headers: ["Retry-After": "60"], body: "")
         do { _ = try await client(server).deployments(limit: 10); XCTFail() }
         catch { XCTAssertEqual(error as? ProviderClientError, .rateLimited(retryAfter: 60)) }
+    }
+
+    // MARK: Incremental polling
+
+    private func cachedClient(_ server: Server, _ cache: AzureDevOpsBuildCache) -> AzureDevOpsClient {
+        AzureDevOpsClient(organization: "contoso", token: "tok", buildCache: cache) { server.handle($0) }
+    }
+
+    private static func query(_ request: URLRequest, _ name: String) -> String? {
+        URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems?.first { $0.name == name }?.value
+    }
+
+    /// ADO sends no ETag, so a repeat poll must not re-download the whole list.
+    func test_aRepeatPollAsksOnlyForNewBuildsAndRereadsRunningOnes() async throws {
+        let server = Server()
+        server.route("/_apis/projects", body: #"{"value":[{"id":"p1","name":"Shop"}]}"#)
+        server.route("/p1/_apis/build/builds", body: #"{"value":[\#(Self.build(id: 2, status: "inProgress", result: nil)),\#(Self.build(id: 1))]}"#)
+        let cache = AzureDevOpsBuildCache()
+        _ = try await cachedClient(server, cache).deployments(limit: 10)
+
+        // Next poll: build 3 is new, build 2 has finished.
+        server.routes.removeAll { _ in true }
+        server.route("/_apis/projects", body: #"{"value":[{"id":"p1","name":"Shop"}]}"#)
+        server.routes.append(({ Self.query($0, "minTime") != nil }, 200, [:], #"{"value":[\#(Self.build(id: 3))]}"#))
+        server.routes.append(({ Self.query($0, "buildIds") != nil }, 200, [:], #"{"value":[\#(Self.build(id: 2))]}"#))
+        server.requests.removeAll()
+        let runs = try await cachedClient(server, cache).deployments(limit: 10)
+
+        XCTAssertEqual(runs.map(\.uid), ["p1:3", "p1:2", "p1:1"])
+        XCTAssertEqual(runs.first { $0.uid == "p1:2" }?.state, .ready, "the running build was re-read")
+        let builds = server.requests.filter { $0.url!.path.hasSuffix("/_apis/build/builds") }
+        XCTAssertEqual(builds.count, 2)
+        XCTAssertEqual(builds.compactMap { Self.query($0, "minTime") }, ["2026-09-28T10:00:02.1234567Z"])
+        XCTAssertEqual(builds.compactMap { Self.query($0, "buildIds") }, ["2"], "only unfinished builds are re-read")
+        XCTAssertTrue(builds.allSatisfy { Self.query($0, "minTime") != nil || Self.query($0, "buildIds") != nil },
+                      "no full listing between full refreshes")
+    }
+
+    func test_aRejectedIncrementalReadFallsBackToTheFullList() async throws {
+        let server = Server()
+        server.route("/_apis/projects", body: #"{"value":[{"id":"p1","name":"Shop"}]}"#)
+        server.route("/p1/_apis/build/builds", body: #"{"value":[\#(Self.build(id: 1))]}"#)
+        let cache = AzureDevOpsBuildCache()
+        _ = try await cachedClient(server, cache).deployments(limit: 10)
+
+        server.route("/p1/_apis/build/builds", body: #"{"value":[\#(Self.build(id: 2)),\#(Self.build(id: 1))]}"#)
+        server.routes.append(({ Self.query($0, "minTime") != nil }, 400, [:], ""))
+        let runs = try await cachedClient(server, cache).deployments(limit: 10)
+
+        XCTAssertEqual(runs.map(\.uid), ["p1:2", "p1:1"])
+    }
+
+    func test_theFullListIsReloadedOnceTheRefreshIntervalPasses() async throws {
+        let server = Server()
+        server.route("/_apis/projects", body: #"{"value":[{"id":"p1","name":"Shop"}]}"#)
+        server.route("/p1/_apis/build/builds", body: #"{"value":[\#(Self.build(id: 1))]}"#)
+        var clock = Date()
+        let cache = AzureDevOpsBuildCache(now: { clock })
+        _ = try await cachedClient(server, cache).deployments(limit: 10)
+
+        clock = clock.addingTimeInterval(AzureDevOpsBuildCache.fullRefreshInterval + 1)
+        server.requests.removeAll()
+        _ = try await cachedClient(server, cache).deployments(limit: 10)
+
+        let builds = server.requests.filter { $0.url!.path.hasSuffix("/_apis/build/builds") }
+        XCTAssertEqual(builds.count, 1)
+        XCTAssertNil(Self.query(builds[0], "minTime"), "a full listing, so deleted builds drop out")
+    }
+
+    func test_repositoriesAreReusedBetweenFullRefreshes() async throws {
+        let server = Server()
+        server.route("/_apis/git/repositories", body: #"{"value":[{"id":"r1","name":"web","project":{"id":"p1","name":"Shop"}}]}"#)
+        let cache = AzureDevOpsBuildCache()
+        let first = try await cachedClient(server, cache).projects()
+        let second = try await cachedClient(server, cache).projects()
+        XCTAssertEqual(first.map(\.id), second.map(\.id))
+        XCTAssertEqual(server.requests.count, 1)
     }
 
     // MARK: Re-reads and reports

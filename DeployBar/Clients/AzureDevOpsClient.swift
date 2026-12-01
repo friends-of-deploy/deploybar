@@ -14,6 +14,8 @@ struct AzureDevOpsClient: Sendable {
     let organization: String
     let token: String
     let projectFanoutLimit: Int
+    /// Last-known lists between polls; nil fetches everything every time.
+    let buildCache: AzureDevOpsBuildCache?
     let fetch: HTTPFetch
 
     /// Build lists fetched per scope and poll.
@@ -23,18 +25,28 @@ struct AzureDevOpsClient: Sendable {
 
     init(organization: String, token: String,
          projectFanoutLimit: Int = AzureDevOpsClient.maxProjectRequestsPerScope,
+         buildCache: AzureDevOpsBuildCache? = nil,
          fetch: @escaping HTTPFetch = { try await URLSession.shared.data(for: $0) }) {
         self.organization = organization
         self.token = token
         self.projectFanoutLimit = max(1, projectFanoutLimit)
+        self.buildCache = buildCache
         self.fetch = fetch
     }
 
     // MARK: - DeploymentProviderClient surface
 
     func projects() async throws -> [Project] {
-        let data = try await get("_apis/git/repositories")
-        return try Self.decoder.decode(ADOList<ADORepository>.self, from: data).value
+        let key = cacheKey("repositories")
+        let repositories: [ADORepository]
+        if let cached = await buildCache?.repositories(key) {
+            repositories = cached
+        } else {
+            repositories = try Self.decoder.decode(ADOList<ADORepository>.self,
+                                                   from: try await get("_apis/git/repositories")).value
+            await buildCache?.store(repositories: repositories, key)
+        }
+        return repositories
             .filter { $0.isDisabled != true }
             .map(Self.project(from:))
     }
@@ -133,12 +145,48 @@ struct AzureDevOpsClient: Sendable {
     // MARK: - Requests
 
     private func builds(inProject project: String, top: Int) async throws -> [Deployment] {
-        let data = try await get("\(project)/_apis/build/builds", query: [
-            URLQueryItem(name: "$top", value: String(top)),
-            URLQueryItem(name: "queryOrder", value: "queueTimeDescending"),
-        ])
-        return try Self.decoder.decode(ADOList<ADOBuild>.self, from: data).value
-            .map { Self.deployment(from: $0, organization: organization) }
+        let key = cacheKey("\(project)/\(top)")
+        let path = "\(project)/_apis/build/builds"
+        let builds: [ADOBuild]
+        // A failed incremental read falls back to the full listing, so a filter
+        // the server ever rejects costs bytes, never rows.
+        if let known = await buildCache?.builds(key),
+           let updated = try? await changedBuilds(path, known: known, top: top) {
+            builds = updated
+            await buildCache?.update(builds: builds, key)
+        } else {
+            builds = try await list(path, [URLQueryItem(name: "$top", value: String(top)), Self.newestFirst])
+            await buildCache?.store(builds: builds, key)
+        }
+        return builds.map { Self.deployment(from: $0, organization: organization) }
+    }
+
+    private static let newestFirst = URLQueryItem(name: "queryOrder", value: "queueTimeDescending")
+
+    /// `known` with what can have changed since: builds queued after the newest
+    /// one in it, and fresh copies of the ones still running. ADO sends no ETag,
+    /// so this is the only way a repeat poll avoids re-downloading the list.
+    private func changedBuilds(_ path: String, known: [ADOBuild], top: Int) async throws -> [ADOBuild]? {
+        guard let newest = known.first?.queueTime else { return nil }
+        async let queued = list(path, [URLQueryItem(name: "$top", value: String(top)), Self.newestFirst,
+                                       URLQueryItem(name: "minTime", value: newest)])
+        let running = known.filter { $0.status != "completed" }.map { String($0.id) }
+        async let reread = running.isEmpty ? [] : list(path, [URLQueryItem(name: "buildIds",
+                                                                         value: running.joined(separator: ","))])
+        let changed = try await queued + reread
+        let changedIds = Set(changed.map(\.id))
+        return Array((changed + known.filter { !changedIds.contains($0.id) })
+            .sorted { (Self.epochMs($0.queueTime) ?? 0) > (Self.epochMs($1.queueTime) ?? 0) }
+            .prefix(top))
+    }
+
+    private func list(_ path: String, _ query: [URLQueryItem]) async throws -> [ADOBuild] {
+        try Self.decoder.decode(ADOList<ADOBuild>.self, from: try await get(path, query: query)).value
+    }
+
+    /// Per token too: two PATs on one organization may not see the same things.
+    private func cacheKey(_ suffix: String) -> String {
+        "\(token.hashValue)/\(organization)/\(suffix)"
     }
 
     private func get(_ path: String, query: [URLQueryItem] = [], apiVersion: String? = "7.1",
@@ -272,3 +320,40 @@ struct AzureDevOpsClient: Sendable {
 }
 
 extension AzureDevOpsClient: DeploymentProviderClient {}
+
+/// What an organization's lists looked like on the last poll. Azure DevOps sends
+/// no ETag, so without this every 30-second poll re-downloaded each project's
+/// whole build list — about half a megabyte of JSON for 100 builds.
+actor AzureDevOpsBuildCache {
+    static let shared = AzureDevOpsBuildCache()
+
+    /// How long incremental polls run before one full listing, which is what
+    /// drops deleted builds and catches renamed or new repositories.
+    static let fullRefreshInterval: TimeInterval = 10 * 60
+
+    private struct Entry<Value> { let value: Value; let listedAt: Date }
+    private var builds: [String: Entry<[ADOBuild]>] = [:]
+    private var repositories: [String: Entry<[ADORepository]>] = [:]
+    private let now: () -> Date
+
+    init(now: @escaping () -> Date = Date.init) { self.now = now }
+
+    func builds(_ key: String) -> [ADOBuild]? { fresh(builds[key]) }
+    func repositories(_ key: String) -> [ADORepository]? { fresh(repositories[key]) }
+
+    func store(builds value: [ADOBuild], _ key: String) { builds[key] = Entry(value: value, listedAt: now()) }
+    func store(repositories value: [ADORepository], _ key: String) {
+        repositories[key] = Entry(value: value, listedAt: now())
+    }
+
+    /// An incremental result; keeps the time of the last full listing.
+    func update(builds value: [ADOBuild], _ key: String) {
+        guard let listedAt = builds[key]?.listedAt else { return }
+        builds[key] = Entry(value: value, listedAt: listedAt)
+    }
+
+    private func fresh<Value>(_ entry: Entry<Value>?) -> Value? {
+        guard let entry, now().timeIntervalSince(entry.listedAt) < Self.fullRefreshInterval else { return nil }
+        return entry.value
+    }
+}

@@ -205,6 +205,8 @@ final class DemoEnvironmentTests: XCTestCase {
         let strayDomain = "io.eightlines.deploybar.demo.\(UUID().uuidString)"
         let strayDefaults = try XCTUnwrap(UserDefaults(suiteName: strayDomain))
         strayDefaults.set(true, forKey: "leftoverFromAnEarlierRun")
+        // build() finds stray suites by their plist on disk; cfprefsd writes it lazily.
+        strayDefaults.synchronize()
         addTeardownBlock {
             UserDefaults.standard.removePersistentDomain(forName: strayDomain)
         }
@@ -213,7 +215,8 @@ final class DemoEnvironmentTests: XCTestCase {
 
         _ = DemoEnvironment.build(scenario: try scenario(), clock: .frozen(at: 0))
 
-        XCTAssertNil(UserDefaults.standard.persistentDomain(forName: strayDomain),
+        // A removed domain can still read back as `[:]` from cfprefsd's cache.
+        XCTAssertNil(UserDefaults.standard.persistentDomain(forName: strayDomain)?["leftoverFromAnEarlierRun"],
                      "build() should reap suites left behind by earlier demo runs")
     }
 }
