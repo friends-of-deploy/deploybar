@@ -24,7 +24,13 @@ actor FaviconCache {
         case miss
     }
 
-    private var memory: [String: Entry] = [:]
+    /// Hits, readable without awaiting the actor: a row rebuilt by a poll or a
+    /// reopen draws its cached image on the first frame instead of flashing the
+    /// placeholder for one actor hop. `NSCache` is thread-safe.
+    private nonisolated let hits = NSCache<NSString, NSImage>()
+    private var misses: Set<String> = []
+    /// Downloads under way, so rows by the same author share one request.
+    private var inFlight: [String: Task<NSImage?, Never>] = [:]
     private let dir: URL
     private let session: URLSession
     private let ttl: TimeInterval
@@ -44,7 +50,16 @@ actor FaviconCache {
     /// 64 leaves room for a Retina 32pt without storing a full-size avatar.
     static let maxPixelSize: CGFloat = 64
 
-    init(session: URLSession = .shared,
+    /// Images keep their own downscaled disk copy, so they skip `URLCache`:
+    /// storing them twice would only push API responses (and their cheap 304
+    /// revalidations) out of it.
+    private static let imageSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }()
+
+    init(session: URLSession = FaviconCache.imageSession,
          directory: URL? = nil,
          ttl: TimeInterval = FaviconCache.defaultTTL,
          now: @escaping () -> Date = Date.init) {
@@ -63,35 +78,51 @@ actor FaviconCache {
     /// Icon for a host's favicon, falling back to a direct image URL (e.g. a
     /// GitHub owner avatar) when no host is available.
     func image(for host: String?, directURL: String? = nil) async -> NSImage? {
+        guard let source = Self.source(host: host, directURL: directURL) else { return nil }
+        return await cachedImage(key: source.key, candidates: source.candidates)
+    }
+
+    /// The image already in memory, if any — synchronous, for a view's first frame.
+    nonisolated func cachedImage(for host: String?, directURL: String? = nil) -> NSImage? {
+        Self.source(host: host, directURL: directURL).flatMap { hits.object(forKey: $0.key as NSString) }
+    }
+
+    private static func source(host: String?, directURL: String?) -> (key: String, candidates: [URL])? {
         if let host, !host.isEmpty {
             // Try sources in order of fidelity: the site's own favicon first
             // (real brand icon), then Google's favicon service as a fallback.
-            return await cachedImage(key: host, candidates: FaviconURL.candidates(forHost: host))
+            return (host, FaviconURL.candidates(forHost: host))
         }
         if let directURL, !directURL.isEmpty, let url = URL(string: directURL) {
-            return await cachedImage(key: directURL, candidates: [url])
+            return (directURL, [url])
         }
         return nil
     }
 
     private func cachedImage(key: String, candidates: [URL]) async -> NSImage? {
-        switch memory[key] {
-        case .hit(let image): return image
-        case .miss:           return nil
-        case nil:             break
-        }
+        if let image = hits.object(forKey: key as NSString) { return image }
+        if misses.contains(key) { return nil }
+        if let pending = inFlight[key] { return await pending.value }
 
         if let entry = readFromDisk(key: key) {
-            memory[key] = entry
+            remember(entry, key: key)
             if case .hit(let image) = entry { return image }
             return nil
         }
 
+        let download = Task { await self.download(key: key, candidates: candidates) }
+        inFlight[key] = download
+        let image = await download.value
+        inFlight[key] = nil
+        return image
+    }
+
+    private func download(key: String, candidates: [URL]) async -> NSImage? {
         for url in candidates {
             if let image = await fetchImage(url) {
                 let stored = image.downscaled(toFit: Self.maxPixelSize)
                 writeToDisk(stored, key: key)
-                memory[key] = .hit(stored)
+                remember(.hit(stored), key: key)
                 return stored
             }
         }
@@ -99,8 +130,15 @@ actor FaviconCache {
         // Nothing resolved. Remember that, so the next appearance of this row
         // doesn't repeat the whole candidate walk.
         markMiss(key: key)
-        memory[key] = .miss
+        remember(.miss, key: key)
         return nil
+    }
+
+    private func remember(_ entry: Entry, key: String) {
+        switch entry {
+        case .hit(let image): hits.setObject(image, forKey: key as NSString)
+        case .miss:           misses.insert(key)
+        }
     }
 
     // MARK: - Disk

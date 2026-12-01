@@ -69,6 +69,79 @@ final class VercelClientTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(captured?.url?.absoluteString).contains("teamId="))
     }
 
+    // MARK: Project list between polls
+
+    /// Counts requests per endpoint; answers projects alpha and the given deployments.
+    private final class Server: @unchecked Sendable {
+        private let lock = NSLock()
+        private(set) var projectRequests = 0
+        var deploymentNames = ["alpha"]
+        func handle(_ req: URLRequest) -> (Data, URLResponse) {
+            let body: String
+            if req.url!.path.hasPrefix("/v9/projects") {
+                lock.withLock { projectRequests += 1 }
+                body = #"{"projects":[{"id":"prj_1","name":"alpha"}],"pagination":{"next":null}}"#
+            } else {
+                let rows = deploymentNames.enumerated().map {
+                    #"{"uid":"dpl_\#($0.offset)","name":"\#($0.element)","state":"READY","url":"u","createdAt":1}"#
+                }
+                body = #"{"deployments":[\#(rows.joined(separator: ","))]}"#
+            }
+            return (Data(body.utf8), HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    private func cachedClient(_ server: Server, _ cache: VercelProjectCache) -> VercelClient {
+        VercelClient(credentials: .init(token: "vca_X", teamId: "team_abc"), projectCache: cache) { server.handle($0) }
+    }
+
+    /// `/v9/projects` embeds latest deployments, so a busy team's list changes
+    /// (and re-downloads in full) on almost every poll.
+    func test_projectListIsReusedBetweenPolls() async throws {
+        let server = Server()
+        let cache = VercelProjectCache()
+        _ = try await cachedClient(server, cache).deployments(limit: 100)
+        _ = try await cachedClient(server, cache).projects()
+        _ = try await cachedClient(server, cache).deployments(limit: 100)
+        let second = try await cachedClient(server, cache).projects()
+        XCTAssertEqual(second.map(\.id), ["prj_1"])
+        XCTAssertEqual(server.projectRequests, 1)
+    }
+
+    func test_aDeploymentOfAnUnknownProjectReloadsTheList() async throws {
+        let server = Server()
+        let cache = VercelProjectCache()
+        _ = try await cachedClient(server, cache).projects()
+        server.deploymentNames = ["alpha", "brand-new"]
+        _ = try await cachedClient(server, cache).deployments(limit: 100)
+        _ = try await cachedClient(server, cache).projects()
+        XCTAssertEqual(server.projectRequests, 2, "a new project shows up on the next poll")
+    }
+
+    /// Seen live: a team's deployment list still held a deleted project's
+    /// deployment, which reloaded the whole project list on every poll.
+    func test_aDeploymentOfADeletedProjectReloadsTheListOnlyOnce() async throws {
+        let server = Server()
+        server.deploymentNames = ["alpha", "deleted-project"]
+        let cache = VercelProjectCache()
+        for _ in 0..<4 {
+            async let deployments = cachedClient(server, cache).deployments(limit: 100)
+            async let projects = cachedClient(server, cache).projects()
+            _ = try await (deployments, projects)
+        }
+        XCTAssertLessThanOrEqual(server.projectRequests, 2, "one check that the project is really gone, then none")
+    }
+
+    func test_projectListIsReloadedAfterItsTTL() async throws {
+        let server = Server()
+        var clock = Date()
+        let cache = VercelProjectCache(now: { clock })
+        _ = try await cachedClient(server, cache).projects()
+        clock = clock.addingTimeInterval(VercelProjectCache.ttl + 1)
+        _ = try await cachedClient(server, cache).projects()
+        XCTAssertEqual(server.projectRequests, 2)
+    }
+
     func test_unauthorizedThrows() async {
         let client = VercelClient(credentials: .init(token: "bad", teamId: nil)) { req in
             (Data("{}".utf8), HTTPURLResponse(url: req.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!)

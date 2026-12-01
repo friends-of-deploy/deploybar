@@ -53,7 +53,7 @@ struct VercelIntegration: ProviderIntegration {
     @MainActor
     func client(for scope: Scope, using credential: ResolvedCredential) -> DeploymentProviderClient? {
         VercelClient(credentials: VercelCredentials(token: credential.token, teamId: scope.teamId),
-                     fetch: credential.transport)
+                     projectCache: .shared, fetch: credential.transport)
     }
 
     func failureReport(for deployment: Deployment, teamId: String?,

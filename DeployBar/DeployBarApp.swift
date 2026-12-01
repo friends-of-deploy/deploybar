@@ -12,6 +12,13 @@ struct DeployBarApp: App {
     @State private var crashReporting: CrashReportingController?
 
     init() {
+        // GitHub and Vercel answer a revalidated poll with an empty 304, which
+        // URLSession does by itself — but only for responses still in the cache.
+        // The 20 MB default evicts once a few scopes' run lists (~130 KB each)
+        // and repo pages (~500 KB) pile up, turning those into full downloads.
+        URLCache.shared.diskCapacity = 200 * 1024 * 1024
+        URLCache.shared.memoryCapacity = 16 * 1024 * 1024
+
         // Demo mode: an invented world for documentation screenshots, off unless
         // DEPLOYBAR_DEMO=1. Everything below this branch — views, aggregation,
         // polling — is the production path, so a screenshot shows the real app
