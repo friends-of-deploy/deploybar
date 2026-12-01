@@ -3,6 +3,44 @@
 Release notes for DeployBar. Earlier releases are available on
 [GitHub Releases](https://github.com/friends-of-deploy/deploybar/releases).
 
+## [1.4.0] - 2026-12-01
+
+DeployBar 1.4 lets you remove CLI logins and refresh an account on demand,
+stops notifications about runs that finished long ago, and polls with a
+fraction of the network traffic.
+
+### Accounts
+
+- Vercel CLI and GitHub CLI accounts can now be removed with "−" in Settings.
+  Your CLI stays signed in, and the account doesn't come back on the next
+  launch.
+- Removed CLI logins are listed under "+", with a Restore button to bring
+  them back.
+- A new "Refresh now" button in an account's Information tab reloads its
+  organizations and deployments right away. A renamed Vercel team or GitHub
+  organization used to keep its old name until DeployBar restarted.
+
+### Notifications
+
+- No more "done" notifications about old runs. When GitHub or Azure DevOps
+  briefly failed to return a repository's runs, DeployBar forgot them and
+  announced them again once they came back, even weeks after anything ran.
+- Notifications now say "Pipeline done", "Pipeline failed", "Pipeline started"
+  and "Pipeline canceled", since a run isn't always a deployment. The toggles
+  in Settings use the same names.
+- A finished run's badge says "Done" instead of "Ready".
+
+### Lighter polling
+
+- Avatars and project icons load once and stay put. They no longer flash back
+  to a placeholder each time the list refreshes.
+- DeployBar downloads about a third of what it used to while polling. Vercel's
+  project list is reloaded every 10 minutes instead of on every poll, and
+  Azure DevOps polls fetch only new and still-running pipeline runs, cutting
+  that account's traffic by about 90%.
+
+[Full changes since 1.3.0](https://github.com/friends-of-deploy/deploybar/compare/v1.3.0...v1.4.0)
+
 ## [1.3.1-beta.2] - 2026-11-27
 
 DeployBar 1.3.1 beta 2 lets you remove CLI logins and refresh an account on
