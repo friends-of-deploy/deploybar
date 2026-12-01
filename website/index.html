@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeployBar — your deployments, in the macOS menu bar</title>
+<meta name="description" content="DeployBar is a native macOS menu bar app that watches Vercel deployments, GitHub Actions runs and Azure DevOps pipelines, and tells you how every build is going at a glance.">
+<meta property="og:title" content="DeployBar">
+<meta property="og:description" content="Your deployments, in the macOS menu bar.">
+<meta property="og:image" content="assets/og-icon.png">
+<meta name="theme-color" content="#020617">
+<link rel="icon" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Menu bar drawings from docs/brand/svg, flattened to plain even-odd paths (no masks) so every renderer draws them crisp. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="g-idle" viewBox="0 0 72 72"><path fill-rule="evenodd" d="M35.18 7.31L33.54 9.94L32.21 12.16L30.93 14.39L29.71 16.63L28.57 18.86L27.73 20.64L26.96 22.40L26.27 24.13L25.81 25.42L25.53 26.26L25.28 27.10L25.05 27.93L24.76 29.15L24.60 29.95L24.47 30.74L24.37 31.51L24.29 32.65L24.27 33.39L24.27 42.52L22.81 44.02L21.61 45.33L20.44 46.69L19.54 47.83L18.68 49.00L17.86 50.22L17.10 51.48L16.40 52.78L16.07 53.46L15.77 54.14L15.48 54.83L15.21 55.54L14.96 56.26L14.74 57.00L14.44 58.12L14.28 58.89L14.14 59.67L13.98 60.87L13.88 62.11L13.84 63.37L24.27 58.16L29.48 58.16L32.09 65.98L39.91 65.98L42.52 58.16L47.73 58.16L58.16 63.37L58.12 62.11L58.02 60.87L57.86 59.67L57.72 58.89L57.56 58.12L57.26 57.00L57.04 56.26L56.79 55.54L56.52 54.83L56.23 54.14L55.93 53.46L55.60 52.78L54.90 51.48L54.14 50.22L53.32 49.00L52.46 47.83L51.56 46.69L50.39 45.33L49.19 44.02L47.73 42.52L47.73 33.02L47.69 32.28L47.58 31.13L47.47 30.35L47.24 29.15L47.05 28.34L46.72 27.10L46.47 26.26L46.04 24.99L45.73 24.13L45.22 22.83L44.47 21.08L43.64 19.31L42.76 17.52L41.57 15.29L40.31 13.05L38.99 10.82L37.64 8.62L36.00 6.02ZM41.86 32.23L41.82 32.81L41.72 33.37L41.57 33.93L41.36 34.47L41.10 34.98L40.80 35.47L40.44 35.92L40.04 36.34L39.61 36.71L39.14 37.05L38.64 37.33L38.11 37.56L37.56 37.74L37.00 37.87L36.43 37.94L35.86 37.95L35.28 37.91L34.71 37.81L34.16 37.66L33.62 37.45L33.11 37.19L32.62 36.89L32.17 36.53L31.75 36.13L31.38 35.70L31.04 35.23L30.76 34.73L30.53 34.20L30.35 33.65L30.22 33.09L30.15 32.52L30.14 31.95L30.18 31.37L30.28 30.80L30.43 30.25L30.64 29.71L30.90 29.20L31.20 28.71L31.56 28.26L31.96 27.84L32.39 27.47L32.86 27.13L33.36 26.85L33.89 26.62L34.44 26.44L35.00 26.31L35.57 26.24L36.14 26.23L36.72 26.27L37.29 26.37L37.84 26.52L38.38 26.73L38.89 26.99L39.38 27.29L39.83 27.65L40.25 28.05L40.62 28.48L40.96 28.95L41.24 29.45L41.47 29.98L41.65 30.53L41.78 31.09L41.85 31.66Z"/></symbol><symbol id="g-deploying" viewBox="0 0 72 72"><path fill-rule="evenodd" d="M57.52 12.98L54.11 13.79L51.20 14.54L49.76 14.94L48.34 15.36L46.02 16.10L43.77 16.90L42.46 17.40L41.61 17.75L40.37 18.29L39.57 18.67L38.02 19.44L37.29 19.85L36.58 20.27L35.56 20.91L34.92 21.36L34.30 21.82L33.44 22.53L32.65 23.27L26.40 29.52L24.36 29.55L22.64 29.62L20.91 29.76L19.51 29.92L18.12 30.14L16.73 30.41L15.34 30.75L13.96 31.17L13.28 31.40L12.60 31.66L11.93 31.94L11.26 32.24L10.59 32.57L9.94 32.91L8.96 33.49L8.32 33.90L7.69 34.34L6.76 35.05L5.84 35.83L4.95 36.67L15.67 40.24L19.25 43.82L15.67 50.96L21.04 56.33L28.18 52.75L31.76 56.33L35.33 67.05L36.17 66.16L36.95 65.24L37.66 64.31L38.10 63.68L38.51 63.04L39.09 62.06L39.43 61.41L39.76 60.74L40.06 60.07L40.34 59.40L40.60 58.72L40.83 58.04L41.25 56.66L41.59 55.27L41.86 53.88L42.08 52.49L42.24 51.09L42.38 49.36L42.45 47.64L42.48 45.60L48.98 39.09L49.47 38.56L50.18 37.70L50.64 37.08L51.30 36.11L51.73 35.42L52.35 34.35L52.75 33.60L53.33 32.43L53.89 31.22L54.42 29.97L55.10 28.23L55.74 26.44L56.35 24.60L57.06 22.24L57.59 20.32L58.21 17.89L58.80 15.46L59.45 12.55ZM45.50 34.53L45.08 34.90L44.63 35.22L44.14 35.49L43.63 35.72L43.10 35.90L42.56 36.02L42.00 36.09L41.44 36.10L40.89 36.06L40.34 35.96L39.80 35.81L39.28 35.61L38.78 35.36L38.31 35.06L37.87 34.72L37.47 34.34L37.10 33.91L36.78 33.46L36.51 32.97L36.28 32.46L36.10 31.93L35.98 31.39L35.91 30.83L35.90 30.28L35.94 29.72L36.04 29.17L36.19 28.63L36.39 28.11L36.64 27.61L36.94 27.14L37.28 26.70L37.66 26.30L38.09 25.93L38.54 25.61L39.03 25.34L39.54 25.11L40.07 24.94L40.61 24.81L41.17 24.75L41.72 24.73L42.28 24.77L42.83 24.87L43.37 25.02L43.89 25.22L44.39 25.47L44.86 25.77L45.30 26.11L45.70 26.50L46.07 26.92L46.39 27.37L46.66 27.86L46.89 28.37L47.06 28.90L47.19 29.44L47.25 30.00L47.27 30.56L47.23 31.11L47.13 31.66L46.98 32.20L46.78 32.72L46.53 33.22L46.23 33.69L45.89 34.13ZM14.97 62.38L15.20 62.08L15.40 61.77L15.57 61.44L15.70 61.09L15.80 60.73L15.86 60.36L15.89 59.99L15.88 59.62L15.84 59.25L15.75 58.89L15.64 58.54L15.49 58.19L15.30 57.87L15.09 57.57L14.85 57.29L14.58 57.03L14.28 56.80L13.97 56.60L13.64 56.43L13.29 56.30L12.93 56.20L12.56 56.14L12.19 56.11L11.82 56.12L11.45 56.16L11.09 56.25L10.74 56.36L10.40 56.51L10.07 56.70L9.77 56.91L9.49 57.15L9.23 57.42L9.00 57.72L8.80 58.03L8.64 58.36L8.50 58.71L8.40 59.07L8.34 59.44L8.31 59.81L8.32 60.18L8.37 60.55L8.45 60.91L8.56 61.26L8.71 61.60L8.90 61.93L9.11 62.23L9.36 62.51L9.62 62.77L9.92 63.00L10.23 63.20L10.56 63.36L10.91 63.50L11.27 63.60L11.64 63.66L12.01 63.69L12.38 63.68L12.75 63.63L13.11 63.55L13.46 63.44L13.81 63.29L14.13 63.10L14.43 62.89L14.71 62.64ZM6.84 67.84L7.05 67.53L7.20 67.19L7.28 66.83L7.29 66.46L7.23 66.09L7.09 65.75L6.89 65.43L6.64 65.16L6.33 64.95L5.99 64.80L5.63 64.72L5.26 64.71L4.89 64.77L4.55 64.91L4.23 65.11L3.96 65.36L3.75 65.67L3.60 66.01L3.52 66.37L3.51 66.74L3.57 67.11L3.71 67.45L3.91 67.77L4.16 68.04L4.47 68.25L4.81 68.40L5.17 68.48L5.54 68.49L5.91 68.43L6.25 68.29L6.57 68.09Z"/></symbol><symbol id="g-succeeded" viewBox="0 0 72 72"><path fill-rule="evenodd" d="M29.15 8.91L27.91 10.93L26.71 12.98L25.57 15.03L24.68 16.74L23.87 18.44L23.14 20.12L22.75 21.12L22.51 21.77L22.09 23.07L21.74 24.34L21.53 25.26L21.42 25.87L21.34 26.47L21.25 27.35L21.22 28.20L21.22 35.19L20.10 36.34L19.18 37.34L18.29 38.38L17.60 39.25L16.94 40.15L16.32 41.08L15.73 42.05L15.20 43.05L14.71 44.08L14.29 45.16L13.93 46.27L13.70 47.13L13.57 47.72L13.47 48.32L13.34 49.24L13.27 50.18L13.24 51.15L21.22 47.16L25.21 47.16L27.21 53.14L31.96 53.14L31.94 52.24L31.95 51.74L32.00 50.75L32.09 49.76L32.24 48.77L32.33 48.28L32.55 47.31L32.81 46.35L32.96 45.87L33.30 44.93L33.49 44.47L33.89 43.56L34.11 43.11L34.58 42.23L35.09 41.38L35.36 40.96L35.93 40.15L36.55 39.36L36.87 38.98L37.54 38.24L38.24 37.54L38.98 36.87L39.36 36.55L40.01 36.04L39.18 35.19L39.18 27.92L39.15 27.35L39.06 26.47L38.98 25.87L38.87 25.26L38.73 24.65L38.50 23.71L38.31 23.07L38.00 22.10L37.77 21.45L37.39 20.46L36.83 19.12L36.05 17.42L35.37 16.06L34.46 14.35L33.50 12.63L32.49 10.93L31.46 9.24L30.20 7.26ZM34.68 27.54L34.62 27.97L34.53 28.40L34.39 28.82L34.21 29.23L33.99 29.61L33.74 29.97L33.45 30.30L33.13 30.61L32.78 30.88L32.41 31.11L32.02 31.31L31.61 31.47L31.18 31.59L30.75 31.66L30.31 31.70L29.87 31.68L29.43 31.63L29.00 31.53L28.58 31.40L28.18 31.22L27.80 31.00L27.44 30.75L27.10 30.46L26.80 30.14L26.53 29.79L26.29 29.42L26.10 29.03L25.94 28.62L25.82 28.19L25.74 27.76L25.71 27.32L25.72 26.88L25.78 26.44L25.87 26.01L26.01 25.59L26.19 25.19L26.41 24.81L26.66 24.45L26.95 24.11L27.27 23.81L27.62 23.54L27.99 23.30L28.38 23.10L28.79 22.94L29.22 22.83L29.65 22.75L30.09 22.72L30.53 22.73L30.97 22.78L31.40 22.88L31.82 23.02L32.22 23.20L32.60 23.41L32.96 23.67L33.30 23.96L33.60 24.27L33.87 24.62L34.11 24.99L34.30 25.39L34.46 25.80L34.58 26.22L34.66 26.66L34.69 27.10ZM69.04 51.41L68.98 50.59L68.88 49.77L68.74 48.96L68.56 48.15L68.34 47.36L68.08 46.57L67.78 45.80L67.45 45.05L67.07 44.31L66.67 43.59L66.23 42.90L65.75 42.22L65.24 41.57L64.70 40.94L64.13 40.35L63.54 39.78L62.91 39.24L62.26 38.73L61.58 38.25L60.89 37.81L60.17 37.41L59.43 37.03L58.68 36.70L57.91 36.40L57.12 36.14L56.33 35.92L55.52 35.74L54.71 35.60L53.89 35.50L53.07 35.44L52.24 35.42L51.41 35.44L50.59 35.50L49.77 35.60L48.96 35.74L48.15 35.92L47.36 36.14L46.57 36.40L45.80 36.70L45.05 37.03L44.31 37.41L43.59 37.81L42.90 38.25L42.22 38.73L41.57 39.24L40.94 39.78L40.35 40.35L39.78 40.94L39.24 41.57L38.73 42.22L38.25 42.90L37.81 43.59L37.41 44.31L37.03 45.05L36.70 45.80L36.40 46.57L36.14 47.36L35.92 48.15L35.74 48.96L35.60 49.77L35.50 50.59L35.44 51.41L35.42 52.24L35.44 53.07L35.50 53.89L35.60 54.71L35.74 55.52L35.92 56.33L36.14 57.12L36.40 57.91L36.70 58.68L37.03 59.43L37.41 60.17L37.81 60.89L38.25 61.58L38.73 62.26L39.24 62.91L39.78 63.54L40.35 64.13L40.94 64.70L41.57 65.24L42.22 65.75L42.90 66.23L43.59 66.67L44.31 67.07L45.05 67.45L45.80 67.78L46.57 68.08L47.36 68.34L48.15 68.56L48.96 68.74L49.77 68.88L50.59 68.98L51.41 69.04L52.24 69.06L53.07 69.04L53.89 68.98L54.71 68.88L55.52 68.74L56.33 68.56L57.12 68.34L57.91 68.08L58.68 67.78L59.43 67.45L60.17 67.07L60.89 66.67L61.58 66.23L62.26 65.75L62.91 65.24L63.54 64.70L64.13 64.13L64.70 63.54L65.24 62.91L65.75 62.26L66.23 61.58L66.67 60.89L67.07 60.17L67.45 59.43L67.78 58.68L68.08 57.91L68.34 57.12L68.56 56.33L68.74 55.52L68.88 54.71L68.98 53.89L69.04 53.07L69.06 52.24ZM41.57 54.34L41.37 54.11L41.13 53.72L40.94 53.30L40.85 53.00L40.77 52.55L40.76 52.24L40.79 51.78L40.85 51.48L40.94 51.18L41.06 50.90L41.20 50.63L41.47 50.25L41.67 50.03L42.02 49.72L42.41 49.48L42.69 49.35L43.13 49.20L43.43 49.14L43.89 49.11L44.19 49.12L44.50 49.17L44.80 49.24L45.23 49.41L45.50 49.55L45.87 49.82L46.10 50.03L49.83 53.75L58.75 44.08L59.09 43.77L59.47 43.51L59.74 43.36L60.17 43.20L60.47 43.13L60.78 43.09L61.24 43.08L61.54 43.11L61.84 43.18L62.14 43.27L62.42 43.39L62.69 43.54L62.94 43.71L63.18 43.91L63.40 44.13L63.68 44.49L63.83 44.76L63.96 45.04L64.06 45.33L64.16 45.78L64.19 46.24L64.15 46.70L64.09 47.00L63.94 47.43L63.73 47.84L63.46 48.22L52.22 60.40L52.00 60.61L51.64 60.89L51.38 61.04L51.10 61.17L50.81 61.27L50.36 61.37L49.91 61.40L49.60 61.39L49.15 61.31L48.86 61.22L48.44 61.03L48.05 60.79L47.71 60.49Z"/></symbol><symbol id="g-failed" viewBox="0 0 72 72"><path fill-rule="evenodd" d="M29.15 8.91L27.91 10.93L26.71 12.98L25.57 15.03L24.68 16.74L23.87 18.44L23.14 20.12L22.75 21.12L22.51 21.77L22.09 23.07L21.74 24.34L21.53 25.26L21.42 25.87L21.34 26.47L21.25 27.35L21.22 28.20L21.22 35.19L20.10 36.34L19.18 37.34L18.29 38.38L17.60 39.25L16.94 40.15L16.32 41.08L15.73 42.05L15.20 43.05L14.71 44.08L14.29 45.16L13.93 46.27L13.70 47.13L13.57 47.72L13.47 48.32L13.34 49.24L13.27 50.18L13.24 51.15L21.22 47.16L25.21 47.16L27.21 53.14L33.19 53.14L35.19 47.16L39.18 47.16L39.60 47.37L43.48 40.18L42.63 39.03L42.11 38.38L41.58 37.75L40.48 36.53L39.18 35.19L39.18 27.92L39.13 27.06L39.06 26.47L38.98 25.87L38.87 25.26L38.66 24.34L38.41 23.39L38.11 22.42L37.77 21.45L37.39 20.46L36.98 19.45L36.53 18.44L36.05 17.42L35.37 16.06L34.65 14.69L33.89 13.32L33.10 11.95L32.29 10.59L31.25 8.91L30.20 7.26ZM34.68 27.54L34.62 27.97L34.53 28.40L34.39 28.82L34.21 29.23L33.99 29.61L33.74 29.97L33.45 30.30L33.13 30.61L32.78 30.88L32.41 31.11L32.02 31.31L31.61 31.47L31.18 31.59L30.75 31.66L30.31 31.70L29.87 31.68L29.43 31.63L29.00 31.53L28.58 31.40L28.18 31.22L27.80 31.00L27.44 30.75L27.10 30.46L26.80 30.14L26.53 29.79L26.29 29.42L26.10 29.03L25.94 28.62L25.82 28.19L25.74 27.76L25.71 27.32L25.72 26.88L25.78 26.44L25.87 26.01L26.01 25.59L26.19 25.19L26.41 24.81L26.66 24.45L26.95 24.11L27.27 23.81L27.62 23.54L27.99 23.30L28.38 23.10L28.79 22.94L29.22 22.83L29.65 22.75L30.09 22.72L30.53 22.73L30.97 22.78L31.40 22.88L31.82 23.02L32.22 23.20L32.60 23.41L32.96 23.67L33.30 23.96L33.60 24.27L33.87 24.62L34.11 24.99L34.30 25.39L34.46 25.80L34.58 26.22L34.66 26.66L34.69 27.10ZM35.34 62.59L35.05 63.14L34.88 63.54L34.70 64.02L34.59 64.48L34.54 64.79L34.54 65.18L34.57 65.45L34.68 65.78L34.84 66.07L35.01 66.26L35.21 66.44L35.53 66.63L35.92 66.80L36.37 66.92L36.75 67.00L37.30 67.06L38.09 67.09L66.39 67.09L67.03 67.07L67.73 67.00L68.23 66.90L68.66 66.76L68.95 66.63L69.11 66.54L69.34 66.38L69.47 66.26L69.58 66.14L69.73 65.93L69.80 65.78L69.89 65.54L69.94 65.18L69.95 64.89L69.93 64.69L69.87 64.37L69.81 64.14L69.60 63.54L69.29 62.87L54.79 36.00L54.47 35.48L54.15 35.04L53.91 34.75L53.60 34.42L53.28 34.16L52.96 33.97L52.64 33.85L52.32 33.80L52.00 33.82L51.68 33.90L51.36 34.06L51.04 34.28L50.72 34.57L50.41 34.93L50.09 35.37L49.77 35.86ZM49.11 46.09L49.12 45.79L49.17 45.48L49.29 45.04L49.41 44.75L49.55 44.48L49.82 44.11L50.14 43.77L50.50 43.49L50.90 43.26L51.18 43.14L51.48 43.05L51.93 42.98L52.39 42.96L52.70 42.99L53.00 43.05L53.44 43.20L53.85 43.41L54.23 43.67L54.45 43.88L54.66 44.11L54.93 44.48L55.07 44.75L55.24 45.18L55.31 45.48L55.37 45.94L55.37 51.43L55.36 51.73L55.28 52.19L55.19 52.48L55.07 52.77L54.93 53.04L54.66 53.41L54.45 53.64L54.23 53.85L53.85 54.11L53.58 54.26L53.30 54.38L53.00 54.47L52.70 54.53L52.39 54.56L52.09 54.56L51.78 54.53L51.48 54.47L51.18 54.38L50.90 54.26L50.63 54.11L50.37 53.94L50.14 53.75L49.92 53.53L49.72 53.29L49.55 53.04L49.41 52.77L49.24 52.34L49.17 52.04L49.11 51.58ZM55.37 60.44L55.35 60.74L55.30 61.05L55.21 61.34L55.10 61.63L54.97 61.90L54.80 62.16L54.61 62.41L54.40 62.63L54.17 62.83L53.92 63.01L53.65 63.16L53.37 63.28L53.08 63.38L52.78 63.45L52.47 63.48L52.16 63.49L51.86 63.47L51.55 63.42L51.26 63.33L50.97 63.22L50.70 63.09L50.44 62.92L50.19 62.73L49.97 62.52L49.77 62.29L49.59 62.04L49.44 61.77L49.32 61.49L49.22 61.20L49.15 60.90L49.12 60.59L49.11 60.28L49.13 59.98L49.18 59.67L49.27 59.38L49.38 59.09L49.51 58.82L49.68 58.56L49.87 58.31L50.08 58.09L50.31 57.89L50.56 57.71L50.83 57.56L51.11 57.44L51.40 57.34L51.70 57.27L52.01 57.24L52.32 57.23L52.62 57.25L52.93 57.30L53.22 57.39L53.51 57.50L53.78 57.63L54.04 57.80L54.29 57.99L54.51 58.20L54.71 58.43L54.89 58.68L55.04 58.95L55.16 59.23L55.26 59.52L55.33 59.82L55.36 60.13Z"/></symbol><symbol id="g-logged-out" viewBox="0 0 72 72"><path fill-rule="evenodd" d="M29.15 8.91L27.91 10.93L26.71 12.98L25.57 15.03L24.68 16.74L23.87 18.44L23.14 20.12L22.75 21.12L22.51 21.77L22.09 23.07L21.74 24.34L21.53 25.26L21.42 25.87L21.34 26.47L21.25 27.35L21.22 28.20L21.22 35.19L20.10 36.34L19.18 37.34L18.29 38.38L17.60 39.25L16.94 40.15L16.32 41.08L15.73 42.05L15.20 43.05L14.71 44.08L14.29 45.16L13.93 46.27L13.70 47.13L13.57 47.72L13.47 48.32L13.34 49.24L13.27 50.18L13.24 51.15L21.22 47.16L25.21 47.16L27.21 53.14L33.19 53.14L35.19 47.16L39.18 47.16L39.60 47.37L43.48 40.18L42.63 39.03L42.11 38.38L41.58 37.75L40.48 36.53L39.18 35.19L39.18 27.92L39.13 27.06L39.06 26.47L38.98 25.87L38.87 25.26L38.66 24.34L38.41 23.39L38.11 22.42L37.77 21.45L37.39 20.46L36.98 19.45L36.53 18.44L36.05 17.42L35.37 16.06L34.65 14.69L33.89 13.32L33.10 11.95L32.29 10.59L31.25 8.91L30.20 7.26ZM34.68 27.54L34.62 27.97L34.53 28.40L34.39 28.82L34.21 29.23L33.99 29.61L33.74 29.97L33.45 30.30L33.13 30.61L32.78 30.88L32.41 31.11L32.02 31.31L31.61 31.47L31.18 31.59L30.75 31.66L30.31 31.70L29.87 31.68L29.43 31.63L29.00 31.53L28.58 31.40L28.18 31.22L27.80 31.00L27.44 30.75L27.10 30.46L26.80 30.14L26.53 29.79L26.29 29.42L26.10 29.03L25.94 28.62L25.82 28.19L25.74 27.76L25.71 27.32L25.72 26.88L25.78 26.44L25.87 26.01L26.01 25.59L26.19 25.19L26.41 24.81L26.66 24.45L26.95 24.11L27.27 23.81L27.62 23.54L27.99 23.30L28.38 23.10L28.79 22.94L29.22 22.83L29.65 22.75L30.09 22.72L30.53 22.73L30.97 22.78L31.40 22.88L31.82 23.02L32.22 23.20L32.60 23.41L32.96 23.67L33.30 23.96L33.60 24.27L33.87 24.62L34.11 24.99L34.30 25.39L34.46 25.80L34.58 26.22L34.66 26.66L34.69 27.10ZM35.34 62.59L35.05 63.14L34.88 63.54L34.70 64.02L34.59 64.48L34.54 64.79L34.54 65.18L34.57 65.45L34.68 65.78L34.84 66.07L35.01 66.26L35.21 66.44L35.53 66.63L35.92 66.80L36.37 66.92L36.75 67.00L37.30 67.06L38.09 67.09L66.39 67.09L67.03 67.07L67.73 67.00L68.23 66.90L68.66 66.76L68.95 66.63L69.11 66.54L69.34 66.38L69.47 66.26L69.58 66.14L69.73 65.93L69.80 65.78L69.89 65.54L69.94 65.18L69.95 64.89L69.93 64.69L69.87 64.37L69.81 64.14L69.60 63.54L69.29 62.87L54.79 36.00L54.47 35.48L54.15 35.04L53.91 34.75L53.60 34.42L53.28 34.16L52.96 33.97L52.64 33.85L52.32 33.80L52.00 33.82L51.68 33.90L51.36 34.06L51.04 34.28L50.72 34.57L50.41 34.93L50.09 35.37L49.77 35.86ZM51.15 46.98L51.12 47.46L51.07 47.71L51.01 47.96L50.91 48.20L50.80 48.42L50.66 48.64L50.50 48.84L50.33 49.03L50.13 49.19L49.92 49.34L49.70 49.47L49.47 49.57L49.22 49.65L48.97 49.71L48.72 49.74L48.46 49.75L48.21 49.73L47.95 49.68L47.71 49.61L47.47 49.52L47.24 49.41L47.02 49.27L46.82 49.11L46.64 48.93L46.47 48.74L46.32 48.53L46.20 48.31L46.09 48.07L46.01 47.83L45.96 47.58L45.92 47.33L45.92 47.07L45.95 46.51L46.01 46.04L46.12 45.52L46.32 44.88L46.51 44.44L46.75 44.00L47.01 43.61L47.40 43.11L47.74 42.77L48.20 42.37L48.55 42.13L49.05 41.83L49.57 41.58L50.10 41.38L50.64 41.23L51.19 41.13L51.74 41.06L52.46 41.05L53.12 41.10L53.67 41.19L54.38 41.38L54.91 41.58L55.43 41.83L55.93 42.13L56.41 42.48L56.86 42.89L57.28 43.35L57.65 43.87L57.97 44.44L58.16 44.88L58.36 45.52L58.47 46.04L58.53 46.51L58.56 47.07L58.55 47.56L58.49 48.03L58.40 48.49L58.28 48.94L58.12 49.36L57.88 49.84L57.72 50.11L57.49 50.44L57.26 50.74L56.99 51.05L56.47 51.56L55.38 52.52L55.19 52.71L55.04 52.90L54.94 53.08L54.88 53.26L54.86 53.48L54.83 53.93L54.79 54.18L54.72 54.43L54.63 54.67L54.52 54.90L54.39 55.12L54.23 55.32L53.96 55.59L53.76 55.75L53.55 55.89L53.32 56.01L53.08 56.10L52.71 56.20L52.45 56.23L52.20 56.24L51.94 56.22L51.69 56.18L51.44 56.12L51.20 56.03L50.97 55.91L50.75 55.78L50.55 55.62L50.36 55.45L50.20 55.25L50.05 55.05L49.92 54.82L49.81 54.59L49.73 54.35L49.67 54.10L49.63 53.72L49.64 53.34L49.67 52.84L49.74 52.36L49.85 51.89L49.98 51.44L50.14 51.02L50.33 50.62L50.54 50.25L50.76 49.91L51.06 49.51L51.34 49.19L51.88 48.65L52.93 47.72L53.23 47.42L53.33 47.27L53.34 47.14L53.33 46.98L53.30 46.82L53.24 46.67L53.15 46.55L52.98 46.44L52.78 46.35L52.52 46.29L52.24 46.27L52.03 46.28L51.82 46.32L51.59 46.39L51.42 46.48L51.31 46.58L51.23 46.69L51.18 46.82ZM55.37 60.44L55.35 60.74L55.30 61.05L55.21 61.34L55.10 61.63L54.97 61.90L54.80 62.16L54.61 62.41L54.40 62.63L54.17 62.83L53.92 63.01L53.65 63.16L53.37 63.28L53.08 63.38L52.78 63.45L52.47 63.48L52.16 63.49L51.86 63.47L51.55 63.42L51.26 63.33L50.97 63.22L50.70 63.09L50.44 62.92L50.19 62.73L49.97 62.52L49.77 62.29L49.59 62.04L49.44 61.77L49.32 61.49L49.22 61.20L49.15 60.90L49.12 60.59L49.11 60.28L49.13 59.98L49.18 59.67L49.27 59.38L49.38 59.09L49.51 58.82L49.68 58.56L49.87 58.31L50.08 58.09L50.31 57.89L50.56 57.71L50.83 57.56L51.11 57.44L51.40 57.34L51.70 57.27L52.01 57.24L52.32 57.23L52.62 57.25L52.93 57.30L53.22 57.39L53.51 57.50L53.78 57.63L54.04 57.80L54.29 57.99L54.51 58.20L54.71 58.43L54.89 58.68L55.04 58.95L55.16 59.23L55.26 59.52L55.33 59.82L55.36 60.13Z"/></symbol></svg>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="DeployBar home">
+    <img src="assets/appicon-1024.png" width="28" height="28" alt="">
+    <b>DeployBar</b>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#states">Icon</a>
+    <a href="#popover">Popover</a>
+    <a href="#sources">Sources</a>
+    <a href="#privacy">Privacy</a>
+  </nav>
+  <a class="nav-cta" href="#install">Download</a>
+</header>
+
+<main id="top">
+
+  <!-- 1 · Hero: a real capture of the menu bar with DeployBar open -->
+  <section class="chapter hero" id="hero" data-pin style="--len: 220vh">
+    <div class="stage">
+      <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="hero-copy">
+        <h1>Your deployments, in&nbsp;the macOS menu&nbsp;bar.</h1>
+        <p class="lede">DeployBar watches Vercel, GitHub Actions and Azure DevOps for you, and shows how every build is going in one small rocket next to the clock.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/friends-of-deploy/deploybar/releases/latest">Download for macOS</a>
+          <a class="btn ghost" href="#install">Install with Homebrew</a>
+        </div>
+        <p class="fine">Free and open source. macOS 14 Sonoma or later.</p>
+      </div>
+      <figure class="shot-hero" id="shotHero">
+        <img src="assets/hero-menubar.webp" width="860" height="920" alt="The macOS menu bar with the DeployBar rocket selected and its popover open: three builds running, one finished and one failed">
+        <span class="pin" aria-hidden="true"></span>
+      </figure>
+      <p class="dock-line">There it lives, next to the clock.<br><span>Out of your way until a build needs you.</span></p>
+      <p class="hint" aria-hidden="true"><span></span>Scroll</p>
+    </div>
+  </section>
+
+  <!-- 2 · The icon: five states, chosen by scroll position -->
+  <section class="chapter states" id="states" data-pin style="--len: 520vh">
+    <div class="stage" id="statesStage" data-state="0">
+      <div class="aura" aria-hidden="true"></div>
+      <div class="states-head">
+        <h2>One glance at the corner of your screen.</h2>
+        <p>The rocket changes shape, not colour, so you can read it in a light or a dark menu bar without opening anything.</p>
+      </div>
+      <div class="rocket-big" aria-hidden="true">
+        <svg class="glyph g0" aria-hidden="true"><use href="#g-idle"/></svg>
+        <svg class="glyph g1" aria-hidden="true"><use href="#g-deploying"/></svg>
+        <svg class="glyph g2" aria-hidden="true"><use href="#g-succeeded"/></svg>
+        <svg class="glyph g3" aria-hidden="true"><use href="#g-failed"/></svg>
+        <svg class="glyph g4" aria-hidden="true"><use href="#g-logged-out"/></svg>
+      </div>
+      <ol class="rail">
+        <li><b>Idle</b><span>Engine cold. Nothing to report.</span></li>
+        <li><b>Deploying</b><span>Climbing, exhaust trailing behind. A build is running.</span></li>
+        <li><b>Done</b><span>A check in a round badge. Everything landed.</span></li>
+        <li><b>Failed</b><span>An exclamation in a triangle. Something needs you.</span></li>
+        <li><b>Signed out</b><span>A question mark. A login expired and wants renewing.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 3 · The popover, with real screenshots -->
+  <section class="chapter pop" id="popover" data-pin style="--len: 460vh">
+    <div class="stage" id="popStage" data-step="0">
+      <div class="pop-copy">
+        <h2>Click the rocket. Every pipeline is right there.</h2>
+        <ol class="notes">
+          <li data-n="1"><b>Status at a glance</b><span>Green landed, amber is building, red failed. Running builds pulse until they finish.</span></li>
+          <li data-n="2"><b>Who, what, where</b><span>Project, commit message, branch, who pushed it, and how long it has been running.</span></li>
+          <li data-n="3"><b>A failure, and the fix one click away</b><span>The copy button puts a paste-ready error report with the end of the build log on your clipboard.</span></li>
+          <li data-n="4"><b>Projects, side by side</b><span>Framework, stars, open issues and CI state for every project you follow, with quick links.</span></li>
+        </ol>
+      </div>
+      <div class="device">
+        <div class="shot">
+          <img class="s-deploy" src="assets/pop-deployments.webp" width="760" height="800" alt="DeployBar's Deployments tab: booking-flow and storefront building, kestrel-cli done, admin-console failed with a copy error report button">
+          <img class="s-proj" src="assets/pop-projects.webp" width="760" height="800" alt="DeployBar's Projects tab: followed projects with their framework, stars, open issues and latest state">
+          <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · Sources: a horizontal track driven by vertical scroll -->
+  <section class="chapter sources" id="sources" data-pin data-track style="--len: 380vh">
+    <div class="stage">
+      <div class="track" id="track">
+        <div class="track-intro">
+          <h2>All your pipelines. One list.</h2>
+          <p>DeployBar reuses the logins you already have. If you've run <code>vercel login</code> or <code>gh auth login</code>, there is nothing to set up.</p>
+        </div>
+        <article class="panel" style="--hue: #f8fafc">
+          <h3>Vercel</h3>
+          <p>Deployments and projects across your personal account and every team. Uses your Vercel CLI login, renews it quietly, or takes a token.</p>
+          <dl class="facts"><div><dt>Signs in with</dt><dd>Your Vercel CLI login, or a token</dd></div><div><dt>Watches</dt><dd>Deployments, projects and cron jobs</dd></div><div><dt>Opens</dt><dd>The live site, build logs, settings</dd></div></dl>
+        </article>
+        <article class="panel" style="--hue: #a5b4fc">
+          <h3>GitHub Actions</h3>
+          <p>Workflow runs and repositories for you and your organizations, through the GitHub CLI or a personal access token.</p>
+          <dl class="facts"><div><dt>Signs in with</dt><dd>The GitHub CLI, or a token</dd></div><div><dt>Watches</dt><dd>Workflow runs and repositories</dd></div><div><dt>Opens</dt><dd>The run, pull requests, issues</dd></div></dl>
+        </article>
+        <article class="panel" style="--hue: #7dd3fc">
+          <h3>Azure DevOps</h3>
+          <p>Pipelines from every organization and project you can see, with a read-only personal access token.</p>
+          <dl class="facts"><div><dt>Signs in with</dt><dd>A read-only personal access token</dd></div><div><dt>Watches</dt><dd>Pipelines in every organization</dd></div><div><dt>Opens</dt><dd>The run and its logs</dd></div></dl>
+        </article>
+        <article class="panel scopes">
+          <h3>Teams and orgs</h3>
+          <p>Switch between everything, one account, or a single team. Each source keeps its own colour, so a busy list still sorts itself out.</p>
+          <img class="menu-shot" src="assets/scope-menu.webp" width="302" height="402" alt="DeployBar's source menu: All sources, Vercel CLI with the teams northwind and harbour, Side Projects, GitHub Actions, and Manage accounts">
+        </article>
+      </div>
+      <div class="track-bar" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
+  <!-- 5 · Notifications slide in, one per stretch of scroll -->
+  <section class="chapter notify" id="notify" data-pin style="--len: 300vh">
+    <div class="stage" id="notifyStage">
+      <div class="notify-copy">
+        <h2>Know the moment a build breaks.</h2>
+        <p>Failures and finished runs arrive as system notifications. Mute an event, or one noisy project, straight from the banner.</p>
+        <p>When something fails, one click copies a paste-ready error report with the end of the build log, ready for an issue or a chat with your team.</p>
+      </div>
+      <div class="banners" aria-hidden="true">
+        <div class="banner b1">
+          <img src="assets/appicon-512.png" alt="">
+          <div><b>Pipeline started</b><span>storefront on main</span></div><time>now</time>
+        </div>
+        <div class="banner b2">
+          <img src="assets/appicon-512.png" alt="">
+          <div><b>Pipeline failed</b><span>admin-console on main, after 1m 12s</span></div><time>now</time>
+        </div>
+        <div class="banner b3">
+          <img src="assets/appicon-512.png" alt="">
+          <div><b>Pipeline done</b><span>storefront is live on main</span></div><time>now</time>
+        </div>
+        <div class="copied"><span>Error report copied</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · Privacy, read word by word -->
+  <section class="chapter privacy" id="privacy" data-pin style="--len: 260vh">
+    <div class="stage">
+      <p class="manifesto" id="manifesto">DeployBar only reads. It never creates, changes or deletes anything on Vercel, GitHub or Azure DevOps. Your tokens travel only to their own provider and rest in your Keychain. Crash reports stay off until you turn them on.</p>
+    </div>
+  </section>
+
+  <!-- 7 · Install: the rocket launches as you reach the end -->
+  <section class="chapter install" id="install" data-pin style="--len: 240vh">
+    <div class="stage">
+      <div class="launch" aria-hidden="true">
+        <svg class="glyph" aria-hidden="true"><use href="#g-idle"/></svg>
+        <span class="plume"></span>
+      </div>
+      <div class="install-card">
+        <h2>Ready for launch.</h2>
+        <div class="cmd">
+          <code id="brewCmd">brew install --cask friends-of-deploy/tap/deploybar</code>
+          <button type="button" class="copy" id="copyBtn">Copy</button>
+        </div>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/friends-of-deploy/deploybar/releases/latest">Download the DMG</a>
+          <a class="btn ghost" href="https://github.com/friends-of-deploy/deploybar">View the source</a>
+        </div>
+        <p class="fine">Signed and notarized. Updates itself. macOS 14 Sonoma or later, MIT licensed.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span><img src="assets/favicon-32.png" width="16" height="16" alt=""> DeployBar</span>
+  <nav aria-label="Footer">
+    <a href="https://github.com/friends-of-deploy/deploybar">GitHub</a>
+    <a href="https://github.com/friends-of-deploy/deploybar/releases">Releases</a>
+    <a href="https://github.com/friends-of-deploy/deploybar/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/friends-of-deploy/deploybar/blob/main/LICENSE">License</a>
+  </nav>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
